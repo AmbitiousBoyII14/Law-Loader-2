@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -114,11 +115,9 @@ fun AppAvatar(
     ) {
         if (icon != null) {
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.graphics.painter.BitmapPainter(
-                    androidx.compose.ui.graphics.asImageBitmap(
-                        (icon as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                            ?: drawableToBitmap(icon)
-                    )
+                painter = BitmapPainter(
+                    ((icon as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                        ?: drawableToBitmap(icon)).asImageBitmap()
                 ),
                 contentDescription = label,
                 modifier = Modifier.size((size * 0.62).dp)

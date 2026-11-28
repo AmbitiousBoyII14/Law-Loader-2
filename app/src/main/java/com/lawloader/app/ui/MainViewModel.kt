@@ -413,12 +413,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val score = if (total == 0) 0 else {
             val points = checks.sumOf { check ->
                 when (check.state) {
-                    CheckState.PASS -> 100
-                    CheckState.WARN -> 50
-                    CheckState.FAIL -> 0
+                    CheckState.PASS -> 100L
+                    CheckState.WARN -> 50L
+                    CheckState.FAIL -> 0L
                 }
             }
-            points / total
+            (points / total).toInt()
         }
         return DiagnosticsReport(score, checks)
     }
