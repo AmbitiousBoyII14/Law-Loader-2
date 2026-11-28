@@ -36,7 +36,9 @@ class App : Application() {
 
         // Preferences first: the engine configuration reads them.
         Boot.stage(Boot.Stage.PREFS_READY) {
-            prefs = Prefs(base)
+            val p = Prefs(base)
+            prefsRef = p
+            prefs = p
         }
 
         // Install the last-chance handler before touching the engine, so a
@@ -100,7 +102,7 @@ class App : Application() {
         }
     }
 
-    private fun prefsOrNull(): Prefs? = if (::prefs.isInitialized) prefs else null
+    private fun prefsOrNull(): Prefs? = prefsRef
 
     companion object {
         private const val TAG = "LawLoaderApp"
@@ -112,6 +114,17 @@ class App : Application() {
         @Volatile
         lateinit var prefs: Prefs
             private set
+
+        /**
+         * Nullable mirror of [prefs].
+         *
+         * lateinit's backing field cannot be null-checked from a lambda
+         * (`if (::prefs.isInitialized)` is rejected by the compiler once the
+         * field is captured), so the engine configuration reads this instead.
+         * It is null only between process start and PREFS_READY.
+         */
+        @Volatile
+        private var prefsRef: Prefs? = null
 
         /**
          * Non-null when a boot stage failed. Read by Diagnostics.

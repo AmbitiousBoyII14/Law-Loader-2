@@ -70,8 +70,11 @@ object Boot {
      *
      * A failure is recorded and swallowed: one broken subsystem must not take
      * the whole app down. The caller decides what to do with the boolean.
+     *
+     * Deliberately NOT inline: an inline function cannot touch the private
+     * TAG, and the try/catch has to live here rather than at the call site.
      */
-    inline fun stage(stage: Stage, block: () -> Unit): Boolean {
+    fun stage(stage: Stage, block: () -> Unit): Boolean {
         val t0 = System.currentTimeMillis()
         return try {
             block()
