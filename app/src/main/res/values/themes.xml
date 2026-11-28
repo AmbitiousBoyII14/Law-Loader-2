@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Compose draws the whole UI; this theme only needs to give the window a
+         light background and a transparent system bar so there is no flash of
+         the old black surface before the first frame. -->
+    <style name="Theme.LawLoader" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/law_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+    </style>
+</resources>

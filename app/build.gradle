@@ -1,0 +1,103 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.jetbrains.kotlin.android)
+}
+
+android {
+    namespace 'com.lawloader.app'
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion "27.0.12077973"
+
+    defaultConfig {
+        applicationId "com.lawloader.app"
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+
+        vectorDrawables.useSupportLibrary = true
+    }
+
+    signingConfigs {
+        // CI writes a keystore and passes these properties. Without them the
+        // release build falls back to the debug key so a local build still works.
+        release {
+            def storePath = project.findProperty("LAW_STORE_FILE")
+            if (storePath != null && file(storePath).exists()) {
+                storeFile file(storePath)
+                storePassword project.findProperty("LAW_STORE_PASSWORD")
+                keyAlias project.findProperty("LAW_KEY_ALIAS")
+                keyPassword project.findProperty("LAW_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            def hasReleaseKey = project.findProperty("LAW_STORE_FILE") != null &&
+                    file(project.findProperty("LAW_STORE_FILE")).exists()
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix ".debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    composeOptions {
+        kotlinCompilerExtensionVersion libs.versions.composeCompiler.get()
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+            excludes += ["**/libandroidx.graphics.path.so"]
+        }
+        resources {
+            excludes += ["**/libandroidx.graphics.path.so", "META-INF/*.kotlin_module"]
+        }
+    }
+
+    applicationVariants.configureEach { variant ->
+        variant.outputs.configureEach { output ->
+            output.outputFileName = "LawLoader_${variant.versionName}_${output.baseName}.apk"
+        }
+    }
+}
+
+dependencies {
+    implementation project(':Bcore')
+
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.navigation.compose
+
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.ui.graphics
+    implementation libs.compose.ui.tooling.preview
+    implementation libs.compose.material3
+    implementation libs.compose.material.icons
+    debugImplementation libs.compose.ui.tooling
+
+    testImplementation libs.junit
+}

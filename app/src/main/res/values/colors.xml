@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="law_accent">#5B4BE0</color>
+    <color name="law_accent_deep">#3B2FB0</color>
+    <color name="law_bg">#F4F4FA</color>
+    <color name="law_surface">#FFFFFF</color>
+    <color name="law_ink">#14142B</color>
+    <color name="law_line">#E7E7F2</color>
+</resources>

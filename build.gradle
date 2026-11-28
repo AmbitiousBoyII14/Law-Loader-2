@@ -1,0 +1,15 @@
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.library) apply false
+    alias(libs.plugins.jetbrains.kotlin.android) apply false
+}
+
+ext {
+    compileSdkVersion = 35
+    // The virtualisation engine relies on pre-Android-10 storage semantics.
+    targetSdkVersion = 28
+    minSdk = 21
+
+    versionCode = 500
+    versionName = "5.0.0"
+}
