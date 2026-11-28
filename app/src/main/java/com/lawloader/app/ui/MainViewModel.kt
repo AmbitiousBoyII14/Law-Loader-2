@@ -353,6 +353,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val checks = mutableListOf<DiagnosticCheck>()
         val s = _state.value
 
+        // 0. Boot stages. This is the check that would have named the 5.0.0
+        //    crash: the engine failed at class-load time and every other
+        //    check reported a symptom rather than the cause.
+        val bootFailure = com.lawloader.app.Boot.firstFailure()
+        checks += if (bootFailure == null) {
+            DiagnosticCheck(
+                "Startup",
+                "All ${com.lawloader.app.Boot.snapshot().size} boot stages passed",
+                CheckState.PASS
+            )
+        } else {
+            DiagnosticCheck(
+                "Startup",
+                "Failed at '${bootFailure.stage.label}': ${bootFailure.detail}",
+                CheckState.FAIL
+            )
+        }
+
         // 1. Sandbox initialised
         val users = repo.users()
         checks += if (users.isNotEmpty()) {

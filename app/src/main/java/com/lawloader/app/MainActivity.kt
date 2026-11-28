@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
             out.outputStream().use { output -> input.copyTo(output) }
         }
         if (out.exists() && out.length() > 0) out else null
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         AppLog.error("Import", "copy failed: ${e.message}")
         null
     }

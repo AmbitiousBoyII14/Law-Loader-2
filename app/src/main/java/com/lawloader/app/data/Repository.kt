@@ -34,8 +34,8 @@ class Repository(private val prefs: Prefs) {
 
     fun users(): List<Int> = try {
         core.users.map { it.id }
-    } catch (e: Exception) {
-        AppLog.error("Engine", "users() failed: ${e.message}")
+    } catch (t: Throwable) {
+        AppLog.error("Engine", "users() failed: ${t.message}")
         emptyList()
     }
 
@@ -46,8 +46,8 @@ class Repository(private val prefs: Prefs) {
             val created = core.createUser(0)
             AppLog.info("Engine", "Created sandbox user ${created.id}")
             created.id
-        } catch (e: Exception) {
-            AppLog.error("Engine", "createUser failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Engine", "createUser failed: ${t.message}")
             0
         }
     }
@@ -59,8 +59,8 @@ class Repository(private val prefs: Prefs) {
         val result = mutableListOf<HostApp>()
         val installed = try {
             pm.getInstalledApplications(0)
-        } catch (e: Exception) {
-            AppLog.error("Engine", "getInstalledApplications failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Engine", "getInstalledApplications failed: ${t.message}")
             return emptyList()
         }
         for (info in installed) {
@@ -78,8 +78,8 @@ class Repository(private val prefs: Prefs) {
                     isSystem = isSystem,
                     sizeBytes = File(sourceDir).length()
                 )
-            } catch (e: Exception) {
-                Log.w("Repository", "skip ${info.packageName}: ${e.message}")
+            } catch (t: Throwable) {
+                Log.w("Repository", "skip ${info.packageName}: ${t.message}")
             }
         }
         return result.sortedBy { it.label.lowercase() }
@@ -87,13 +87,13 @@ class Repository(private val prefs: Prefs) {
 
     private fun labelOf(pm: PackageManager, info: ApplicationInfo): String = try {
         pm.getApplicationLabel(info).toString()
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         info.packageName
     }
 
     private fun iconOf(pm: PackageManager, info: ApplicationInfo): Drawable? = try {
         pm.getApplicationIcon(info)
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         null
     }
 
@@ -103,8 +103,8 @@ class Repository(private val prefs: Prefs) {
         val pm = BlackBoxCore.getPackageManager() ?: return emptyList()
         val installed = try {
             core.getInstalledApplications(0, userId)
-        } catch (e: Exception) {
-            AppLog.error("Engine", "getInstalledApplications(user=$userId) failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Engine", "getInstalledApplications(user=$userId) failed: ${t.message}")
             return emptyList()
         }
         return installed.mapNotNull { info ->
@@ -117,7 +117,7 @@ class Repository(private val prefs: Prefs) {
                     profileId = prefs.profileFor(info.packageName),
                     running = isRunning(info.packageName)
                 )
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
                 null
             }
         }.sortedBy { it.label.lowercase() }
@@ -125,7 +125,7 @@ class Repository(private val prefs: Prefs) {
 
     fun isInstalled(packageName: String, userId: Int): Boolean = try {
         core.isInstalled(packageName, userId)
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         false
     }
 
@@ -140,9 +140,9 @@ class Repository(private val prefs: Prefs) {
             AppLog.error("Install", "$packageName failed: ${res.msg}")
             Result.failure(IllegalStateException(res.msg ?: "install failed"))
         }
-    } catch (e: Exception) {
-        AppLog.error("Install", "$packageName threw: ${e.message}")
-        Result.failure(e)
+    } catch (t: Throwable) {
+        AppLog.error("Install", "$packageName threw: ${t.message}")
+        Result.failure(t)
     }
 
     fun installFromFile(file: File, userId: Int): Result<String> = try {
@@ -154,9 +154,9 @@ class Repository(private val prefs: Prefs) {
             AppLog.error("Install", "${file.name} failed: ${res.msg}")
             Result.failure(IllegalStateException(res.msg ?: "install failed"))
         }
-    } catch (e: Exception) {
-        AppLog.error("Install", "${file.name} threw: ${e.message}")
-        Result.failure(e)
+    } catch (t: Throwable) {
+        AppLog.error("Install", "${file.name} threw: ${t.message}")
+        Result.failure(t)
     }
 
     fun launch(packageName: String, userId: Int): Boolean = try {
@@ -168,8 +168,8 @@ class Repository(private val prefs: Prefs) {
             AppLog.warn("Launch", "$packageName refused to start")
         }
         ok
-    } catch (e: Exception) {
-        AppLog.error("Launch", "$packageName threw: ${e.message}")
+    } catch (t: Throwable) {
+        AppLog.error("Launch", "$packageName threw: ${t.message}")
         false
     }
 
@@ -178,8 +178,8 @@ class Repository(private val prefs: Prefs) {
             core.stopPackage(packageName, userId)
             launchedThisSession.remove(packageName)
             AppLog.info("Runtime", "$packageName stopped")
-        } catch (e: Exception) {
-            AppLog.error("Runtime", "stop $packageName failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Runtime", "stop $packageName failed: ${t.message}")
         }
     }
 
@@ -187,8 +187,8 @@ class Repository(private val prefs: Prefs) {
         try {
             core.clearPackage(packageName, userId)
             AppLog.info("Storage", "Cleared data for $packageName")
-        } catch (e: Exception) {
-            AppLog.error("Storage", "clear $packageName failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Storage", "clear $packageName failed: ${t.message}")
         }
     }
 
@@ -197,8 +197,8 @@ class Repository(private val prefs: Prefs) {
             core.uninstallPackageAsUser(packageName, userId)
             launchedThisSession.remove(packageName)
             AppLog.info("Install", "$packageName uninstalled from user $userId")
-        } catch (e: Exception) {
-            AppLog.error("Install", "uninstall $packageName failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Install", "uninstall $packageName failed: ${t.message}")
         }
     }
 
@@ -206,13 +206,13 @@ class Repository(private val prefs: Prefs) {
 
     fun gmsSupported(): Boolean = try {
         core.isSupportGms()
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         false
     }
 
     fun gmsInstalled(userId: Int): Boolean = try {
         core.isInstallGms(userId)
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         false
     }
 
@@ -220,14 +220,14 @@ class Repository(private val prefs: Prefs) {
         val res = core.installGms(userId)
         AppLog.info("GMS", "install result success=${res.success} msg=${res.msg}")
         res.success
-    } catch (e: Exception) {
-        AppLog.error("GMS", "installGms failed: ${e.message}")
+    } catch (t: Throwable) {
+        AppLog.error("GMS", "installGms failed: ${t.message}")
         false
     }
 
     fun uninstallGms(userId: Int): Boolean = try {
         core.uninstallGms(userId)
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         false
     }
 
@@ -237,20 +237,20 @@ class Repository(private val prefs: Prefs) {
     fun sandboxBytes(): Long {
         val root = try {
             File(BlackBoxCore.getContext().filesDir, "blackbox")
-        } catch (e: Exception) {
+        } catch (t: Throwable) {
             return 0L
         }
         if (!root.exists()) return 0L
         return try {
             root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        } catch (e: Exception) {
+        } catch (t: Throwable) {
             0L
         }
     }
 
     fun hostCacheBytes(): Long = try {
         BlackBoxCore.getContext().cacheDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         0L
     }
 
@@ -258,8 +258,8 @@ class Repository(private val prefs: Prefs) {
         val before = hostCacheBytes()
         try {
             BlackBoxCore.getContext().cacheDir?.listFiles()?.forEach { it.deleteRecursively() }
-        } catch (e: Exception) {
-            AppLog.error("Storage", "cache clear failed: ${e.message}")
+        } catch (t: Throwable) {
+            AppLog.error("Storage", "cache clear failed: ${t.message}")
         }
         val after = hostCacheBytes()
         val freed = (before - after).coerceAtLeast(0)
@@ -269,13 +269,13 @@ class Repository(private val prefs: Prefs) {
 
     fun hasAllFilesAccess(): Boolean = try {
         core.hasAllFilesAccess()
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         false
     }
 
     fun externalStorageWritable(): Boolean = try {
         Environment.getExternalStorageDirectory()?.canWrite() == true
-    } catch (e: Exception) {
+    } catch (t: Throwable) {
         false
     }
 }

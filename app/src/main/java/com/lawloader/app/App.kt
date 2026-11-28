@@ -13,10 +13,16 @@ import java.io.File
 /**
  * Engine bootstrap.
  *
- * The previous build wrapped every engine call in try/catch and logged the
- * failure, which meant a broken sandbox still produced a "working" app that
- * silently did nothing. Here the ordering is explicit and a failure is recorded
- * once, in a place the Diagnostics screen can read.
+ * Design rule: the UI must always start. The engine is a subsystem, not a
+ * precondition. If it fails to initialise the app still launches, the failure
+ * is recorded in [Boot] and surfaced on the Diagnostics screen, and every
+ * engine call in Repository returns an empty result instead of throwing.
+ *
+ * The 5.0.0 build violated this: it caught Throwable around the engine calls
+ * but the engine's own static initialiser threw ExceptionInInitializerError
+ * while the class was being resolved, and the resulting NoClassDefFoundError
+ * escaped into the framework. Catching Throwable here is not defensive
+ * padding — it is the difference between a degraded app and a dead one.
  */
 class App : Application() {
 
@@ -25,28 +31,37 @@ class App : Application() {
         if (base == null) return
 
         context = base
-        prefs = Prefs(base)
+        Boot.attach(base)
+        Boot.record(Boot.Stage.PROCESS_START, true, 0, "pid ${android.os.Process.myPid()}")
 
-        try {
+        // Preferences first: the engine configuration reads them.
+        Boot.stage(Boot.Stage.PREFS_READY) {
+            prefs = Prefs(base)
+        }
+
+        // Install the last-chance handler before touching the engine, so a
+        // failure inside the engine still leaves a trace on disk.
+        Boot.stage(Boot.Stage.CRASH_HANDLER) {
+            installCrashHandler(base)
+        }
+
+        Boot.stage(Boot.Stage.ENGINE_ATTACH) {
             BlackBoxCore.get().doAttachBaseContext(base, object : ClientConfiguration() {
                 override fun getHostPackageName(): String = base.packageName
-                override fun isHideRoot(): Boolean = prefs.hideRoot
-                override fun isEnableDaemonService(): Boolean = prefs.keepClonesAlive
+                override fun isHideRoot(): Boolean = prefsOrNull()?.hideRoot ?: false
+                override fun isEnableDaemonService(): Boolean = prefsOrNull()?.keepClonesAlive ?: false
                 override fun isUseVpnNetwork(): Boolean = false
                 override fun isDisableFlagSecure(): Boolean = false
                 override fun requestInstallPackage(file: File?, userId: Int): Boolean = false
             })
             AppLog.info("Boot", "Engine attached to ${base.packageName}")
-        } catch (e: Throwable) {
-            // Recorded, not swallowed: Diagnostics surfaces this as a failure.
-            bootError = e
-            Log.e(TAG, "doAttachBaseContext failed", e)
         }
     }
 
     override fun onCreate() {
         super.onCreate()
-        try {
+
+        Boot.stage(Boot.Stage.ENGINE_CREATE) {
             BlackBoxCore.get().doCreate()
             BlackBoxCore.get().addAppLifecycleCallback(object : AppLifecycleCallback() {
                 override fun afterApplicationOnCreate(
@@ -59,11 +74,33 @@ class App : Application() {
                 }
             })
             AppLog.info("Boot", "Engine created")
-        } catch (e: Throwable) {
-            bootError = e
-            Log.e(TAG, "doCreate failed", e)
+        }
+
+        // Record the outcome once, in a form Diagnostics can read.
+        val failure = Boot.firstFailure()
+        if (failure != null) {
+            engineError = failure.detail
+            AppLog.error("Boot", "Engine degraded at '${failure.stage.label}': ${failure.detail}")
+        } else {
+            AppLog.info("Boot", "All boot stages passed in ${Boot.elapsedMs()}ms")
         }
     }
+
+    private fun installCrashHandler(base: Context) {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                Boot.persistCrash(base, throwable)
+                AppLog.error("Crash", "Uncaught on ${thread.name}: ${throwable.javaClass.simpleName}")
+            } catch (ignored: Throwable) {
+                Log.e(TAG, "crash handler itself failed", ignored)
+            }
+            // Hand back to the platform so the process still dies properly.
+            previous?.uncaughtException(thread, throwable)
+        }
+    }
+
+    private fun prefsOrNull(): Prefs? = if (::prefs.isInitialized) prefs else null
 
     companion object {
         private const val TAG = "LawLoaderApp"
@@ -76,9 +113,16 @@ class App : Application() {
         lateinit var prefs: Prefs
             private set
 
-        /** Non-null when the engine failed to initialise. Read by Diagnostics. */
+        /**
+         * Non-null when a boot stage failed. Read by Diagnostics.
+         * Kept as a String rather than a Throwable so it survives being read
+         * from a different process without holding a reference to a dead one.
+         */
         @Volatile
-        var bootError: Throwable? = null
+        var engineError: String? = null
             private set
+
+        /** True when the engine completed every boot stage. */
+        val engineReady: Boolean get() = engineError == null
     }
 }
