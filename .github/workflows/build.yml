@@ -66,6 +66,26 @@ jobs:
         run: |
           grep -B2 -A25 -E "What went wrong|FAILURE:|error:|e: " build.log | head -100 || true
 
+      # Diagnostic: proves whether the annotation processor generated the BR*
+      # proxies and whether they survived into the dex. Without this the only
+      # symptom is a runtime NoClassDefFoundError on a device.
+      - name: Verify generated proxies
+        if: always()
+        run: |
+          echo "--- generated BR sources ---"
+          find Bcore/build/generated -name 'BR*.java' 2>/dev/null | wc -l
+          find Bcore/build/generated -name 'BRUserHandle.java' 2>/dev/null
+          echo "--- compiled BR classes ---"
+          find Bcore/build/intermediates -name 'BRUserHandle.class' 2>/dev/null | head -3
+          echo "--- dex contents ---"
+          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1)
+          if [ -n "$APK" ]; then
+            unzip -p "$APK" classes.dex > /tmp/c.dex
+            for s in BRUserHandle black/android/os/UserHandle black/android/os/UserHandleContext; do
+              printf '%-40s %s\n' "$s" "$(grep -c "$s" /tmp/c.dex || true)"
+            done
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

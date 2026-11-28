@@ -20,11 +20,24 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
+-keepattributes *Annotation*
+-keepattributes Signature
+-keepattributes InnerClasses
+-keepattributes EnclosingMethod
+-keepattributes SourceFile,LineNumberTable
+
 -keep class top.niunaijun.blackbox.** {*; }
 -keep class top.niunaijun.jnihook.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }
+
+# The mirror package and the generated BR* proxies. Without these the
+# annotation processor's output is shrunk away and BlackBoxCore's
+# BRUserHandle.get() call resolves to NoClassDefFoundError at class load.
+-keep class black.** {*; }
+-keep interface black.** {*; }
+-keep @interface top.niunaijun.blackreflection.annotation.** {*; }
 
 -keep class top.niunaijun.blackreflection.** {*; }
 -keep @top.niunaijun.blackreflection.annotation.BClass class * {*;}
