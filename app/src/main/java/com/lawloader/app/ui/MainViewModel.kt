@@ -411,8 +411,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
         val total = checks.size
         val score = if (total == 0) 0 else {
-            val points = checks.sumOf {
-                when (it.state) {
+            val points = checks.sumOf { check ->
+                when (check.state) {
                     CheckState.PASS -> 100
                     CheckState.WARN -> 50
                     CheckState.FAIL -> 0
