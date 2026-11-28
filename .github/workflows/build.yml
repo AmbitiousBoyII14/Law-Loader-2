@@ -30,23 +30,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Accept Android SDK licences
-        run: |
-          set +o pipefail
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-
       - name: Install NDK
         run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" > /dev/null
 
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      # Secrets cannot be used in an `if:` expression, so the presence check
+      # happens inside the script and exports the path only when a key exists.
       - name: Decode release keystore
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "LAW_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "LAW_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Release keystore decoded."
+          else
+            echo "No KEYSTORE_BASE64 secret; release build will use the debug key."
+          fi
 
       - name: Build release APK
         env:
@@ -54,12 +58,13 @@ jobs:
           LAW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           LAW_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -o pipefail
           ./gradlew :app:assembleRelease --stacktrace --console=plain 2>&1 | tee build.log
 
       - name: Report failure excerpt
         if: failure()
         run: |
-          grep -B2 -A20 -E "What went wrong|FAILURE:|error:|e: " build.log | head -80 || true
+          grep -B2 -A25 -E "What went wrong|FAILURE:|error:|e: " build.log | head -100 || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
